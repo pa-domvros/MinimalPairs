@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Minimal Pairs Practice</title>
+  <style>
+    :root{
+      --bg:#fff6f9;
+      --card:#ffffff;
+      --ink:#2c1a4d;
+      --muted:#7d5a9e;
+      --brand:#ff6ec7;
+      --brand-2:#ff9f1c;
+      --wrong:#ff4040;
+      --right:#22c55e;
+      --shadow:0 10px 25px rgba(30, 41, 59, .12);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      background:linear-gradient(135deg,#ffdee9 0%, #b5fffc 100%);
+      color:var(--ink);
+    }
+    header{padding:18px 18px 0; max-width:1100px; margin:0 auto}
+    .title{display:flex; gap:12px; align-items:center; flex-wrap:wrap}
+    .title h1{margin:0; font-size:clamp(22px, 3vw, 32px); letter-spacing:.2px}
+    .badge{background:linear-gradient(135deg,var(--brand),var(--brand-2)); color:#fff; padding:6px 10px; border-radius:999px; font-weight:700; font-size:12px}
+
+    main{max-width:1100px; margin:12px auto 24px; padding:18px}
+
+    .panel{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px; display:grid; gap:14px}
+    .panel .row{display:flex; gap:12px; flex-wrap:wrap; align-items:center}
+    label{font-weight:600; color:var(--muted)}
+    select, button, input[type="number"], .toggle{
+      border:1px solid #e6e9f5; background:#fff; color:var(--ink);
+      padding:10px 12px; border-radius:12px; font-size:15px; box-shadow:var(--shadow);
+    }
+    select{min-width:260px}
+    input[type="number"]{width:80px}
+    button{background:linear-gradient(135deg, var(--brand), var(--brand-2)); border:none; color:#fff; font-weight:700; cursor:pointer; transition:.15s transform ease, .2s opacity ease}
+    button.secondary{background:#fff; color:var(--ink); font-weight:600}
+    button.ghost{background:transparent; box-shadow:none; border:1px solid #e6e9f5; color:#7d5a9e}
+    button:active{transform:scale(.98)}
+    .muted{color:var(--muted)}
+
+    .credit{margin-top:10px; font-size:13px; color:#fff; background:#6b8afd; padding:6px 12px; border-radius:999px; display:inline-block}
+
+    .game{margin-top:16px; display:grid; gap:16px}
+    .cards{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px}
+    .card{background:var(--card); border-radius:22px; box-shadow:var(--shadow); padding:24px; text-align:center; font-size:clamp(26px, 5vw, 42px); font-weight:900; cursor:pointer; position:relative; border:2px solid transparent; user-select:none; min-height:150px; display:flex; align-items:center; justify-content:center}
+    .card .word{display:block; color:var(--ink); line-height:1.1}
+    .card.correct{border-color:var(--right)}
+    .card.wrong{border-color:var(--wrong)}
+    .card:disabled{opacity:.6; cursor:not-allowed}
+
+    .toolbar{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+
+    .score{display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:12px; background:#ffffff; border-radius:14px; box-shadow:var(--shadow)}
+    .score .pill{background:#f2f5ff; color:#334155; padding:6px 10px; border-radius:999px; font-weight:700}
+
+    .hint{font-size:14px; color:var(--muted)}
+    .big{font-size:18px; padding:12px 16px}
+
+    footer{margin:24px auto; text-align:center; font-size:14px; color:#fff; background:linear-gradient(90deg,#ff6ec7,#6b8afd,#53d6a1); padding:14px; border-radius:12px; font-weight:600; max-width:1100px}
+
+    .toast{position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#111827; color:#fff; padding:10px 14px; border-radius:12px; opacity:0; pointer-events:none; transition:.25s ease}
+    .toast.show{opacity:1}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">
+      <span class="badge">Minimal Pairs</span>
+      <h1>Listen & Choose — Minimal Pairs Practice</h1>
+    </div>
+    <p class="muted">Pick a category, press <b>Start</b>, listen, then tap the word you hear. Instant feedback. ✔️</p>
+    <div class='credit'>Created: Panagiotis Domvros, English and Drama Teacher</div>
+  </header>
+
+  <main>
+    <section class="panel" aria-label="Controls">
+      <div class="row">
+        <label for="category">Category</label>
+        <select id="category"></select>
+        <button id="start" class="big">▶ Start</button>
+        <button id="repeat" class="secondary big" title="Play the word again">🔊 Repeat</button>
+        <button id="next" class="ghost big" title="Next item">Next ⏭</button>
+      </div>
+      <div class="row">
+        <label for="rounds">Rounds</label>
+        <input type="number" id="rounds" min="5" max="50" step="5" value="10"/>
+        <label for="voice">Voice</label>
+        <select id="voice"></select>
+        <label for="rate">Speed</label>
+        <input type="number" id="rate" min="0.5" max="1.5" step="0.1" value="1.0"/>
+      </div>
+      <div class="row score">
+        <span class="pill">Round: <b id="round">0</b>/<b id="roundMax">10</b></span>
+        <span class="pill">Score: <b id="score">0</b> ✅</span>
+        <span class="pill">Streak: <b id="streak">0</b> 🔥</span>
+        <span class="hint" id="status">Ready. Choose a category and press Start.</span>
+      </div>
+    </section>
+
+    <section class="game" aria-live="polite">
+      <div class="cards">
+        <button id="cardA" class="card" disabled>
+          <span id="wordA" class="word">—</span>
+        </button>
+        <button id="cardB" class="card" disabled>
+          <span id="wordB" class="word">—</span>
+        </button>
+      </div>
+      <div class="toolbar">
+        <button id="hearA" class="secondary">🔊 Say “<span id="hearWordA">—</span>”</button>
+        <button id="hearB" class="secondary">🔊 Say “<span id="hearWordB">—</span>”</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>✨✍️ Devised by Panagiotis Domvros, English and Drama Teacher, All Rights Reserved ✍️✨</footer>
+
+  <script>
+    // ========= DATA (true minimal pairs) =========
+    const DATA = {
+      "Voicing (initial)": [["pig","big"],["pan","ban"],["tie","die"],["two","do"],["fan","van"],["fine","vine"],["sip","zip"],["seal","zeal"],["sue","zoo"],["sink","zinc"]],
+      "Voicing (final s↔z / f↔v)": [["loose","lose"],["rice","rise"],["bus","buzz"],["advice","advise"],["house (noun)","house (verb)"],["face","phase"],["half","halve"],["leaf","leave"],["proof","prove"],["safe","save"]],
+      "Place: S ↔ SH (s/ʃ)": [["sip","ship"],["sue","shoe"],["see","she"],["sore","shore"],["sock","shock"],["sell","shell"],["seam","sheen"],["sill","shill"],["sigh","shy"],["seep","sheep"]],
+      "Place: TH ↔ T (θ/t)": [["thin","tin"],["thick","tick"],["thorn","torn"],["thought","taught"],["thaw","taw"],["theme","team"],["thigh","tie"],["thanks","tanks"],["thread","tread"],["three","tree"]],
+      "Liquids: L ↔ R": [["led","red"],["lot","rot"],["light","right"],["lock","rock"],["lack","rack"],["lane","rain"],["lice","rice"],["long","wrong"],["low","row"],["clue","crew"]],
+      "Clusters": [["play","pay"],["plane","pane"],["pray","pay"],["tray","ray"],["try","rye"],["grow","row"],["blow","bow"],["clue","coo"],["flight","light"],["stop","top"]],
+      "Vowels: ɪ vs iː": [["ship","sheep"],["bit","beat"],["sit","seat"],["fill","feel"],["rid","reed"],["chip","cheap"],["lick","leak"],["live","leave"],["still","steel"],["mill","meal"]],
+      "Vowels: quality": [["bit","bet"],["bet","bat"],["cat","cut"],["cot","cut"],["luck","lock"],["pull","pill"],["Luke","look"],["pat","pot"],["bed","bad"],["full","fall"]],
+      "Diphthongs": [["late","let"],["bite","bit"],["boat","bot"],["coin","con"],["fine","fin"],["file","fill"],["coat","cot"],["fail","fell"],["code","cod"],["mane","men"]],
+      "Affricate vs Fricative": [["chin","shin"],["chip","ship"],["cheap","sheep"],["cheer","sheer"],["chore","shore"],["chock","shock"],["chop","shop"],["chute","shoot"],["chew","shoe"],["jeep","sheep"]]
+    };
+
+    // ========= STATE =========
+    const els = {};
+    const game = { active:false, pairs:[], current:null, round:0, roundMax:10, score:0, streak:0 };
+
+    function qs(id){ return document.getElementById(id); }
+
+    function setupDom(){
+      els.category = qs('category');
+      els.start = qs('start');
+      els.repeat = qs('repeat');
+      els.next = qs('next');
+      els.rounds = qs('rounds');
+      els.voiceSel = qs('voice');
+      els.rate = qs('rate');
+      els.round = qs('round');
+      els.roundMax = qs('roundMax');
+      els.score = qs('score');
+      els.streak = qs('streak');
+      els.status = qs('status');
+      els.cardA = qs('cardA');
+      els.cardB = qs('cardB');
+      els.wordA = qs('wordA');
+      els.wordB = qs('wordB');
+      els.hearA = qs('hearA');
+      els.hearB = qs('hearB');
+      els.hearWordA = qs('hearWordA');
+      els.hearWordB = qs('hearWordB');
+    }
+
+    function populateCategories(){
+      const ALL = Object.keys(DATA);
+      els.category.innerHTML = '';
+      const optAll = document.createElement('option'); optAll.value='__ALL__'; optAll.textContent='All categories'; els.category.appendChild(optAll);
+      for(const k of ALL){ const o=document.createElement('option'); o.value=k; o.textContent=`${k} (${DATA[k].length})`; els.category.appendChild(o);} 
+      els.category.value='__ALL__';
+    }
+
+    // ========= TTS & VOICE PERSISTENCE =========
+    let voices = [];
+
+    function pickPreferredVoice(list){
+      // 1) UK male by tag/name; 2) any UK; 3) any English; 4) first
+      const by = [
+        v => /(en-GB|en_GB)/i.test(v.lang||'') && (/(^|)male(|$)/i.test(v.name||'') || /(Daniel|George|Oliver|Ryan|Brian|Peter)/i.test(v.name||'')),
+        v => /(en-GB|en_GB)/i.test(v.lang||''),
+        v => /^en[-_]/i.test(v.lang||''),
+        v => true
+      ];
+      for (const pred of by){ const hit = list.find(pred); if (hit) return hit; }
+      return null;
+    }
+
+    function refreshVoices(){
+      if (!('speechSynthesis' in window)) { els.voiceSel.innerHTML='<option>Not supported</option>'; return; }
+      voices = window.speechSynthesis.getVoices();
+      els.voiceSel.innerHTML='';
+
+      const saved = localStorage.getItem('mpref_voice_name');
+      const en = voices.filter(v=>/en/i.test(v.lang||''));
+      const source = en.length?en:voices;
+      source.forEach(v=>{
+        const o=document.createElement('option');
+        o.value=v.name; o.textContent=`${v.name} (${v.lang})`;
+        els.voiceSel.appendChild(o);
+      });
+
+      if (saved && voices.find(v=>v.name===saved)){
+        els.voiceSel.value = saved;
+        return;
+      }
+
+      const choice = pickPreferredVoice(voices);
+      if (choice) els.voiceSel.value = choice.name;
+    }
+
+    function speak(text){
+      try{
+        if (!('speechSynthesis' in window)) return;
+        const saved = localStorage.getItem('mpref_voice_name');
+        if (saved && els.voiceSel.value !== saved && voices.find(v=>v.name===saved)) {
+          els.voiceSel.value = saved;
+        }
+        const u = new SpeechSynthesisUtterance(String(text).replace(/\(.*?\)/g,''));
+        let v = voices.find(v=>v.name===els.voiceSel.value);
+        if (!v) { v = pickPreferredVoice(voices)||voices[0]; if (v) els.voiceSel.value=v.name; }
+        if (v) u.voice=v; u.rate=parseFloat(els.rate.value)||1; u.pitch=1;
+        window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
+      }catch(e){}
+    }
+
+    // Save voice choice when user changes it (persists across sessions)
+    document.addEventListener('DOMContentLoaded',()=>{
+      const vsel = document.getElementById('voice');
+      vsel.addEventListener('change', ()=>{
+        localStorage.setItem('mpref_voice_name', vsel.value);
+      });
+    });
+
+    // ========= GAME =========
+    function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+
+    function startGame(){
+      game.active=true; game.round=0; game.score=0; game.streak=0;
+      game.roundMax = Math.max(1, parseInt(els.rounds.value)||10); els.roundMax.textContent=game.roundMax;
+
+      const cat = els.category.value; const ALL = Object.keys(DATA);
+      game.pairs = (cat==='__ALL__') ? ALL.flatMap(k=>DATA[k]) : [...DATA[cat]];
+      if (!game.pairs.length){ els.status.textContent='No pairs in this category.'; return; }
+      shuffle(game.pairs);
+      nextRound();
+    }
+
+    function nextRound(){
+      if (!game.active) return;
+      if (game.round>=game.roundMax){ return finish(); }
+      game.round++; els.round.textContent=game.round;
+      const pair = game.pairs[(game.round-1)%game.pairs.length];
+      const order = Math.random()<.5?[0,1]:[1,0];
+      const a = pair[order[0]], b = pair[order[1]];
+      const target = Math.random()<.5 ? a : b;
+      game.current = { a, b, correctIndex: target===a?0:1, target };
+
+      els.wordA.textContent=a; els.cardA.setAttribute('aria-label',a);
+      els.wordB.textContent=b; els.cardB.setAttribute('aria-label',b);
+      els.hearWordA.textContent=a; els.hearWordB.textContent=b;
+      els.cardA.classList.remove('correct','wrong'); els.cardB.classList.remove('correct','wrong');
+      els.cardA.disabled=false; els.cardB.disabled=false;
+      els.status.textContent='Listen carefully, then tap the word you hear.';
+      speak(target);
+    }
+
+    function choose(which){
+      if (!game.current) return;
+      const ok = which===game.current.correctIndex;
+      if (ok){ game.score++; game.streak++; toast('✅ Correct!'); (which?els.cardB:els.cardA).classList.add('correct'); }
+      else { game.streak=0; toast('❌ Oops! It was “'+game.current.target+'”.'); (which?els.cardB:els.cardA).classList.add('wrong'); }
+      els.score.textContent=game.score; els.streak.textContent=game.streak;
+      els.cardA.disabled=true; els.cardB.disabled=true;
+    }
+
+    function finish(){
+      game.active=false; els.status.textContent='Finished! Score: '+game.score+' / '+game.roundMax+'. Press Start to play again.'; toast('🎉 Finished! Score '+game.score+' / '+game.roundMax);
+    }
+
+    function toast(msg){
+      let t=document.getElementById('toast');
+      if(!t){ t=document.createElement('div'); t.id='toast'; t.className='toast'; document.body.appendChild(t);} 
+      t.textContent=msg; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),1600);
+    }
+
+    function bindEvents(){
+      els.start.addEventListener('click', startGame);
+      els.next.addEventListener('click', nextRound);
+      els.cardA.addEventListener('click', ()=>choose(0));
+      els.cardB.addEventListener('click', ()=>choose(1));
+      els.hearA.addEventListener('click', ()=> speak(els.wordA.textContent));
+      els.hearB.addEventListener('click', ()=> speak(els.wordB.textContent));
+      els.repeat.addEventListener('click', ()=> game.current && speak(game.current.target));
+    }
+
+    // ========= INIT =========
+    (function init(){
+      setupDom();
+      populateCategories();
+      els.roundMax.textContent = els.rounds.value;
+      if ('speechSynthesis' in window){
+        window.speechSynthesis.onvoiceschanged = refreshVoices;
+        refreshVoices();
+        // late pass for browsers that populate voices after a delay
+        setTimeout(refreshVoices, 600);
+      } else {
+        els.voiceSel.innerHTML='<option>Not supported</option>';
+      }
+      bindEvents();
+    })();
+  </script>
+</body>
+</html>
